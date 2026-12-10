@@ -14,7 +14,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check Firebase deployment credentials
+        id: credentials
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GLORY_RANKING_JSON }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "::notice::Firebase deployment skipped because FIREBASE_SERVICE_ACCOUNT_GLORY_RANKING_JSON is not configured."
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: steps.credentials.outputs.available == 'true'
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_GLORY_RANKING_JSON }}
