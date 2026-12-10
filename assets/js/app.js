@@ -95,16 +95,38 @@ import { signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstati
 // ========================
 // ADMIN LOGIN (GitHub OAuth)
 // ========================
-// Whitelisted GitHub handles (stored in lowercase for exact matching)
-const whitelist = ["joahvandersloot"];
-
 let currentUser = null;
+let isAdmin = false;
 
 // Automatically sync UI whenever auth state changes
-onAuthStateChanged(auth, (user) => {
+onAuthStateChanged(auth, async (user) => {
     currentUser = user;
+    isAdmin = false;
     syncAdminPanelVisibility();
+
+    if (!user) return;
+
+    try {
+        isAdmin = await isAuthorizedAdmin(user.uid);
+        if (currentUser?.uid !== user.uid) return;
+
+        syncAdminPanelVisibility();
+
+        if (!isAdmin) {
+            await signOut(auth);
+            alert("Access denied: this account is not an administrator.");
+        }
+    } catch (error) {
+        console.error("Could not verify administrator access:", error);
+        await signOut(auth);
+        alert("Administrator access could not be verified. Please try again.");
+    }
 });
+
+async function isAuthorizedAdmin(uid) {
+    const adminSnapshot = await getDoc(doc(db, "admins", uid));
+    return adminSnapshot.exists();
+}
 
 function syncAdminPanelVisibility() {
     const loginCard = document.getElementById("loginCard");
@@ -113,11 +135,9 @@ function syncAdminPanelVisibility() {
 
     if (!loginCard || !adminContent) return;
 
-    // Get the GitHub handle (original casing for display, lowercase for checking whitelist)
     const githubHandle = currentUser?.reloadUserInfo?.screenName || "";
-    const isLoggedInAndWhitelisted = Boolean(currentUser && whitelist.includes(githubHandle.toLowerCase()));
 
-    if (isLoggedInAndWhitelisted) {
+    if (currentUser && isAdmin) {
         loginCard.style.display = "none";
         adminContent.style.display = "block";
 
@@ -134,10 +154,10 @@ function syncAdminPanelVisibility() {
 async function Login() {
     try {
         const result = await signInWithPopup(auth, githubProvider);
-        const githubHandle = result.user?.reloadUserInfo?.screenName?.toLowerCase() || "";
+        const githubHandle = result.user?.reloadUserInfo?.screenName || "";
 
-        if (!whitelist.includes(githubHandle)) {
-            alert(`Access denied: @${githubHandle} is not on the admin whitelist.`);
+        if (!await isAuthorizedAdmin(result.user.uid)) {
+            alert(`Access denied: @${githubHandle} is not an administrator.`);
             await signOut(auth);
         } else {
             alert(`Logged in successfully as @${githubHandle}!`);
@@ -150,6 +170,7 @@ async function Login() {
 
 async function Logout() {
     await signOut(auth);
+    isAdmin = false;
     syncAdminPanelVisibility();
 }
 
@@ -1270,6 +1291,7 @@ async function saveData() {
         return true;
     } catch (e) {
         console.error("Error saving:", e);
+        alert("Saving failed. You may not have permission to change this data.");
         return false;
     }
 }
