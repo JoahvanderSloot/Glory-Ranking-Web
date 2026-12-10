@@ -9,9 +9,13 @@ The Firebase web API key is not a secret and must remain in browser code. It is 
    - optionally `http://localhost:*` for local development
 2. Enable only the APIs used by the app: Firebase Authentication and Cloud Firestore.
 3. Rotate the existing key because it is already present in Git history.
-4. In Firebase Authentication, enable only GitHub and add the production domain to the authorized domains.
-5. Create `admins/<Firebase Auth UID>` in Firestore. The document can be empty; the document's existence grants admin access.
-6. Deploy the rules:
+4. In Firebase Authentication, enable only GitHub and add both production domains to the authorized domains:
+   - `joahwandersloot.github.io`
+   - the Firebase Hosting domain
+5. Configure the GitHub OAuth app callback URL as:
+   `https://glory-ranking-json.firebaseapp.com/__/auth/handler`
+6. Create `admins/<Firebase Auth UID>` in Firestore. The document can be empty; the document's existence grants admin access.
+7. Deploy the rules:
 
    ```sh
    firebase deploy --only firestore:rules,hosting

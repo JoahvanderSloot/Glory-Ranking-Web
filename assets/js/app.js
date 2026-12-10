@@ -90,13 +90,39 @@ function performPageSwitch(pageId) {
 // ========================
 import { db, auth, githubProvider } from "./firebase.js";
 import { getDoc, setDoc, doc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+    getRedirectResult,
+    signInWithRedirect,
+    signOut,
+    onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // ========================
 // ADMIN LOGIN (GitHub OAuth)
 // ========================
 let currentUser = null;
 let isAdmin = false;
+
+async function completeGitHubLogin() {
+    try {
+        const result = await getRedirectResult(auth);
+        if (!result) return;
+
+        const githubHandle = result.user?.reloadUserInfo?.screenName || "";
+        if (!await isAuthorizedAdmin(result.user.uid)) {
+            await signOut(auth);
+            alert(`Access denied: @${githubHandle} is not an administrator.`);
+            return;
+        }
+
+        alert(`Logged in successfully as @${githubHandle}!`);
+    } catch (error) {
+        console.error("GitHub login redirect failed:", error);
+        alert(`Login failed (${error.code || "unknown"}): ${error.message}`);
+    }
+}
+
+completeGitHubLogin();
 
 // Automatically sync UI whenever auth state changes
 onAuthStateChanged(auth, async (user) => {
@@ -153,18 +179,10 @@ function syncAdminPanelVisibility() {
 
 async function Login() {
     try {
-        const result = await signInWithPopup(auth, githubProvider);
-        const githubHandle = result.user?.reloadUserInfo?.screenName || "";
-
-        if (!await isAuthorizedAdmin(result.user.uid)) {
-            alert(`Access denied: @${githubHandle} is not an administrator.`);
-            await signOut(auth);
-        } else {
-            alert(`Logged in successfully as @${githubHandle}!`);
-        }
+        await signInWithRedirect(auth, githubProvider);
     } catch (error) {
         console.error("GitHub Login failed:", error);
-        alert("Login failed: " + error.message);
+        alert(`Login failed (${error.code || "unknown"}): ${error.message}`);
     }
 }
 
