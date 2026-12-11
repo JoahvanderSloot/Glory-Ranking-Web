@@ -5,13 +5,13 @@
 The Firebase web API key is not a secret and must remain in browser code. It is protected by Firebase API restrictions and Firestore rules, not by hiding it.
 
 1. In Google Cloud Console, restrict the browser key to the production website origins:
-   - `https://joahwandersloot.github.io`
+   - `https://joahwandersloot.github.io/*`
    - optionally `http://localhost:*` for local development
 2. Enable only the APIs used by the app: Firebase Authentication and Cloud Firestore.
 3. Rotate the existing key because it is already present in Git history.
 4. In Firebase Authentication, enable only GitHub and add both production domains to the authorized domains:
    - `joahwandersloot.github.io`
-   - the Firebase Hosting domain
+   - `glory-ranking-json.firebaseapp.com`
 5. In the GitHub OAuth app, configure the callback URL exactly as:
    `https://glory-ranking-json.firebaseapp.com/__/auth/handler`
    Also verify that the Client Secret in Firebase is the secret belonging to this OAuth app.
