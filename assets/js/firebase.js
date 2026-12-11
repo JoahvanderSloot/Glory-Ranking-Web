@@ -3,7 +3,7 @@ import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebas
 import { getAuth, GithubAuthProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAQuia-imyEIl89dXwx74JsTDwOQ8QNOkk",
+  apiKey: "AIzaSyAKLeXAysAEwyTl9-su44HZ7yWxAALkvaE",
   authDomain: "glory-ranking-json.firebaseapp.com",
   projectId: "glory-ranking-json",
   storageBucket: "glory-ranking-json.firebasestorage.app",
